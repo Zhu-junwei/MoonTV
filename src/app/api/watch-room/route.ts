@@ -38,9 +38,13 @@ export async function POST(request: NextRequest) {
 
   // middleware 已完成站点级认证；owner 只能使用服务端认证信息
   const auth = getAuthInfoFromCookie(request);
+  // 匿名登录模式下（未配置 PASSWORD）auth 里没有 username，此时用客户端
+  // 上报的稳定 anonId 作为 owner 兜底，让匿名用户也能创建 / 管理持久房间。
+  const anonId = cleanText((body as { anonId?: string })?.anonId, 100);
+  const owner = cleanText(auth?.username, 100) || anonId || undefined;
   const identity = {
     name: cleanText(auth?.username, MAX_NAME_LENGTH),
-    owner: cleanText(auth?.username, 100) || undefined,
+    owner,
   };
 
   try {

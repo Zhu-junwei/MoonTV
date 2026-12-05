@@ -3,6 +3,36 @@ import { RoomRequest, RoomResponse } from './types';
 const REQUEST_TIMEOUT_MS = 6_000;
 
 /**
+ * 匿名登录模式下的稳定身份标识。
+ *
+ * 站点开启匿名访问（未配置 PASSWORD）时，服务端拿不到 username，持久房间的
+ * 归属（owner）与「我的观影室」等管理能力就会失效。这里为每个浏览器生成一个
+ * 稳定 UUID 存进 localStorage，随每次房间请求一起上报，服务端据此识别匿名
+ * 用户的房间归属，让匿名用户也能创建 / 加入 / 管理持久观影室。
+ */
+const ANON_KEY = 'moontv:watchroom:anonId';
+
+export function anonId(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    let id = window.localStorage.getItem(ANON_KEY);
+    if (!id) {
+      id =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `anon_${Date.now().toString(36)}_${Math.random()
+              .toString(36)
+              .slice(2, 10)}`;
+      window.localStorage.setItem(ANON_KEY, id);
+    }
+    return id;
+  } catch {
+    // 隐私模式等无法写 localStorage 的场景下退回空串，退化为纯游客
+    return '';
+  }
+}
+
+/**
  * 成员 id 按标签页缓存在 sessionStorage。
  *
  * 抽到共享模块是为了让「观影室页面点播放此房间」和「播放页面板」读写同一把
@@ -48,11 +78,17 @@ export async function roomRequest(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
+  // 匿名模式兜底：无登录态时把稳定的匿名 id 一并上报，让服务端能据此
+  // 归属房间。有登录态（服务端能读到 username）时这个字段会被忽略。
+  const body: Record<string, unknown> = { ...(payload as object) };
+  const id = anonId();
+  if (id && !('anonId' in body)) body.anonId = id;
+
   try {
     const res = await fetch('/api/watch-room', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(body),
       cache: 'no-store',
       credentials: 'same-origin',
       signal: controller.signal,

@@ -48,6 +48,9 @@ src/lib/runtime.ts
 public/manifest.json
 /.vs
 
+# WorkBuddy 工作区记忆
+.workbuddy/
+
 # next-pwa 构建产物（public/sw.js 本身仍然入库，供 Cloudflare / Vercel 构建使用；
 # 本地与 Docker 构建由 scripts/restore-sw.js 负责还原，见 P2-12）
 public/workbox-*.js
