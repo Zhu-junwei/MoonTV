@@ -265,6 +265,11 @@
     "54": {
       "api": "https://360zy.com/api.php/provide/vod",
       "name": "360资源"
+    },
+    "55": {
+      "name": "🎬豪华资源",
+      "api": "https://hhzyapi.com/api.php/provide/vod",
+      "detail": "https://www.haohuazy.com"
     }
   }
 }
